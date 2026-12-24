@@ -43,7 +43,7 @@ with sync_playwright() as p:
     page.goto(BASE)
     page.wait_for_timeout(800)
     page.evaluate("window.__marker = 'no-reload'")
-    check("verze 2.8.0 v hlavičce", page.inner_text("#appVersion") == "v2.8.0")
+    check("verze 2.8.1 v hlavičce", page.inner_text("#appVersion") == "v2.8.1")
 
     # Vehicle rename (XSS in name)
     page.locator("button[data-tab=garage]").dispatch_event("click")

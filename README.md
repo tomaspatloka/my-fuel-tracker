@@ -2,7 +2,7 @@
 
 Moderní PWA aplikace pro sledování spotřeby paliva vašeho vozidla s pokročilým error handlingem a logováním.
 
-[![Version](https://img.shields.io/badge/version-2.8.0-blue.svg)](https://github.com/tomaspatloka/my-fuel-tracker)
+[![Version](https://img.shields.io/badge/version-2.8.1-blue.svg)](https://github.com/tomaspatloka/my-fuel-tracker)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![PWA](https://img.shields.io/badge/PWA-ready-brightgreen.svg)](https://web.dev/progressive-web-apps/)
 

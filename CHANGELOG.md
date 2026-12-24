@@ -1,5 +1,10 @@
 # FuelTracker - Changelog
 
+## Verze 2.8.1 - Upozornění jde skrýt (24.12.2026)
+
+- Každé upozornění (prošlá nebo končící platnost, servis podle km) má křížek. Skryje se jen upozornění, záznam v Servisu zůstává.
+- Skrytí se synchronizuje mezi zařízeními. Skryté „Brzy vyprší" se ozve znovu, až platnost opravdu skončí, a po změně data platnosti.
+
 ## Verze 2.8.0 - Audit a opravy (29.9.2026)
 
 ### Ochrana dat

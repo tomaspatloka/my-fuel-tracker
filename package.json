@@ -1,6 +1,6 @@
 {
   "name": "fuel-tracker",
-  "version": "2.8.0",
+  "version": "2.8.1",
   "description": "PWA aplikace pro sledování spotřeby paliva s pokročilým error handlingem a logováním",
   "main": "index.html",
   "scripts": {

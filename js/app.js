@@ -3,12 +3,23 @@
 /**
  * Application Version
  */
-const APP_VERSION = '2.8.0';
+const APP_VERSION = '2.8.1';
 
 /**
  * Changelog - Version History
  */
 const CHANGELOG = [
+    {
+        version: '2.8.1',
+        date: '2026-12-24',
+        changes: [
+            {
+                type: 'fix',
+                title: 'Upozornění jde skrýt',
+                description: 'Každé upozornění (prošlé pojištění, známka, STK, servis podle km) má křížek. Záznam v Servisu zůstane, zmizí jen upozornění.'
+            }
+        ]
+    },
     {
         version: '2.8.0',
         date: '2026-09-29',
@@ -646,6 +657,14 @@ function renderAlertsHtml(vehicle, linkToService = false) {
     const today = DateUtil.today();
     const typeLabel = s => (SERVICE_TYPES[s.type] || SERVICE_TYPES.other).label;
 
+    // stopPropagation: on the dashboard the whole card is a link to the service tab
+    const dismissButton = (s, kind) => `
+                <button class="button text-button" style="flex-shrink: 0; min-width: 44px; min-height: 44px;"
+                    onclick="event.stopPropagation(); dismissAlert('${escapeHtml(s.id)}', '${kind}')"
+                    title="Skrýt upozornění" aria-label="Skrýt upozornění: ${escapeHtml(s.description || typeLabel(s))}">
+                    <span class="material-symbols-outlined">close</span>
+                </button>`;
+
     const items = [];
     expired.forEach(s => {
         items.push(`
@@ -654,6 +673,7 @@ function renderAlertsHtml(vehicle, linkToService = false) {
                     <div class="log-main" style="color: var(--md-sys-color-error);">VYPRŠELO: ${escapeHtml(s.description || typeLabel(s))}</div>
                     <div class="log-sub">${escapeHtml(typeLabel(s))} • platnost skončila ${escapeHtml(DateUtil.format(s.validUntil))}</div>
                 </div>
+                ${dismissButton(s, 'expired')}
             </div>`);
     });
     expiring.forEach(s => {
@@ -665,6 +685,7 @@ function renderAlertsHtml(vehicle, linkToService = false) {
                     <div class="log-main" style="color: #e65100;">Brzy vyprší: ${escapeHtml(s.description || typeLabel(s))}</div>
                     <div class="log-sub">${escapeHtml(when)} (do ${escapeHtml(DateUtil.format(s.validUntil))})</div>
                 </div>
+                ${dismissButton(s, 'expiring')}
             </div>`);
     });
     dueKm.forEach(({ service, remainingKm }) => {
@@ -678,6 +699,7 @@ function renderAlertsHtml(vehicle, linkToService = false) {
                     <div class="log-main" style="color: ${overdue ? 'var(--md-sys-color-error)' : '#e65100'};">Servis ${escapeHtml(text)}: ${escapeHtml(service.description || typeLabel(service))}</div>
                     <div class="log-sub">naplánováno při ${escapeHtml(formatNumber(service.nextOdometer))} km</div>
                 </div>
+                ${dismissButton(service, overdue ? 'km-overdue' : 'km-soon')}
             </div>`);
     });
 
@@ -691,6 +713,15 @@ function renderAlertsHtml(vehicle, linkToService = false) {
             ${items.join('')}
         </div>
     `;
+}
+
+function dismissAlert(id, kind) {
+    if (DataManager.dismissServiceAlert(id, kind)) {
+        showNotification('Upozornění skryto, záznam zůstává v Servisu');
+        refreshCurrentView();
+    } else {
+        showNotification('Upozornění se nepodařilo skrýt');
+    }
 }
 
 function renderDashboard(vehicle) {

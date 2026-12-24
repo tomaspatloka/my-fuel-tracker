@@ -238,6 +238,43 @@ function freshVehicle(dev, name = 'Test') {
         assert.strictEqual(d.DM.getExpiringServices(v).length, 0);
     });
 
+    await test('skryté upozornění zmizí, záznam zůstane a po změně platnosti se vrátí', () => {
+        const d = createDevice('dismiss', noFetch);
+        const v = freshVehicle(d);
+        const today = d.DateUtil.today();
+        const day = n => d.DateUtil.addDays(today, n);
+        const old = d.DM.addService({ vehicleId: v, type: 'insurance', date: day(-400), validUntil: day(-30), description: 'Staré pojištění', cost: 5000 });
+        d.DM.addService({ vehicleId: v, type: 'insurance', date: day(-800), validUntil: day(-401), description: 'Ještě starší' });
+        assert.ok(d.DM.dismissServiceAlert(old.id, 'expired'));
+        // the even older record must not take its place
+        assert.strictEqual(d.DM.getExpiredServices(v).length, 0);
+        assert.strictEqual(d.DM.getService(old.id).cost, 5000);
+        d.DM.init();
+        assert.strictEqual(d.DM.getExpiredServices(v).length, 0);
+        d.DM.updateService({ id: old.id, validUntil: day(-5) });
+        assert.strictEqual(d.DM.getExpiredServices(v).length, 1);
+    });
+
+    await test('skryté „brzy vyprší" a „servis za X km" se ozvou znovu po termínu', () => {
+        const d = createDevice('dismiss2', noFetch);
+        const v = freshVehicle(d);
+        const today = d.DateUtil.today();
+        const s = d.DM.addService({ vehicleId: v, type: 'insurance', date: '2026-01-01', validUntil: d.DateUtil.addDays(today, 3), description: 'Pojištění' });
+        d.DM.dismissServiceAlert(s.id, 'expiring');
+        assert.strictEqual(d.DM.getExpiringServices(v).length, 0);
+        const realToday = d.DateUtil.today;
+        d.DateUtil.today = () => d.DateUtil.addDays(today, 4);
+        assert.strictEqual(d.DM.getExpiredServices(v).length, 1);
+        d.DateUtil.today = realToday;
+
+        const oil = d.DM.addService({ vehicleId: v, type: 'service', date: '2026-01-01', odometer: 100000, nextOdometer: 115000, description: 'Olej' });
+        addRefuel(d, v, '2026-06-10', 114200, 40, 35);
+        d.DM.dismissServiceAlert(oil.id, 'km-soon');
+        assert.strictEqual(d.DM.getServicesDueByKm(v).length, 0);
+        addRefuel(d, v, '2026-06-20', 115300, 40, 35);
+        assert.strictEqual(d.DM.getServicesDueByKm(v).length, 1);
+    });
+
     await test('servis podle km upozorní 1000 km předem a po termínu', () => {
         const d = createDevice('km', noFetch);
         const v = freshVehicle(d);

@@ -990,12 +990,36 @@ const DataManager = {
         return Object.values(latest);
     },
 
+    /**
+     * Identifies one particular alert of a record. The state and the date/km are
+     * part of the key, so a hidden "expires soon" comes back once it has expired,
+     * and any hidden alert comes back when the validity is changed.
+     */
+    _alertKey: function (kind, service) {
+        return `${kind}:${kind.startsWith('km') ? service.nextOdometer : service.validUntil}`;
+    },
+
+    _kmAlertKind: function (remainingKm) {
+        return remainingKm <= 0 ? 'km-overdue' : 'km-soon';
+    },
+
+    /**
+     * Hide one alert (kind: expired | expiring | km-soon | km-overdue).
+     * The service record itself stays untouched, only the alert disappears.
+     */
+    dismissServiceAlert: function (id, kind) {
+        const service = this.getService(id);
+        if (!service) return false;
+        return this.updateService({ id, dismissedAlert: this._alertKey(kind, service) });
+    },
+
     // Get services expiring soon (validUntil is the LAST valid day, inclusive)
     getExpiringServices: function (vehicleId, daysAhead = 30) {
         const today = DateUtil.today();
         const limit = DateUtil.addDays(today, daysAhead);
         return this._latestValidityPerType(vehicleId)
             .filter(s => s.validUntil >= today && s.validUntil <= limit)
+            .filter(s => s.dismissedAlert !== this._alertKey('expiring', s))
             .sort((a, b) => a.validUntil.localeCompare(b.validUntil));
     },
 
@@ -1004,6 +1028,7 @@ const DataManager = {
         const today = DateUtil.today();
         return this._latestValidityPerType(vehicleId)
             .filter(s => s.validUntil < today)
+            .filter(s => s.dismissedAlert !== this._alertKey('expired', s))
             .sort((a, b) => b.validUntil.localeCompare(a.validUntil));
     },
 
@@ -1033,6 +1058,7 @@ const DataManager = {
         return Object.values(latest)
             .map(s => ({ service: s, remainingKm: s.nextOdometer - currentOdo }))
             .filter(x => x.remainingKm <= warnKm)
+            .filter(x => x.service.dismissedAlert !== this._alertKey(this._kmAlertKind(x.remainingKm), x.service))
             .sort((a, b) => a.remainingKm - b.remainingKm);
     },
 
